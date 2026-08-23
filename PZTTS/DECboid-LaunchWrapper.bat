@@ -17,6 +17,11 @@ setlocal enabledelayedexpansion
 set "BRIDGE_DIR=%~dp0bridge\build"
 set "BRIDGE_EXE=%BRIDGE_DIR%\PZDECtalkBridge.exe"
 
+REM First run (or a fresh Workshop install, which ships no .exe/.dll at all):
+REM fetch the prebuilt bridge and generate the sound slots automatically.
+REM Cheap no-op once both already exist.
+powershell -ExecutionPolicy Bypass -File "%~dp0Bootstrap-DECboid.ps1"
+
 if not exist "%BRIDGE_EXE%" (
     echo [DECboid] Bridge exe not found: %BRIDGE_EXE%
     echo [DECboid] Launching the game without TTS support.

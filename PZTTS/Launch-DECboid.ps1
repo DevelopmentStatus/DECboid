@@ -41,6 +41,7 @@ function Find-ZomboidExe {
 $GameExe = Find-ZomboidExe
 if (-not $GameExe) { throw "Could not find ProjectZomboid64.exe in any Steam library." }
 
+& (Join-Path $PSScriptRoot "Bootstrap-DECboid.ps1")
 if (-not (Test-Path $BridgeExe)) { throw "Bridge exe not found: $BridgeExe" }
 
 # Don't start a second bridge if one's already running.

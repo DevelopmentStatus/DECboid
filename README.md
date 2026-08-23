@@ -68,7 +68,9 @@ mod's own `common/` folder rather than leaking into the Zomboid user root.
 | `tools/Generate-Slots.ps1` | Regenerates those WAVs and the sound script. |
 | `tools/MoonTunes/songs.txt` | Editable song source -- the thing you add songs to. |
 | `tools/MoonTunes/Generate-Songs.ps1` | Compiles `songs.txt` into `DECboid_Songs.lua`. |
+| `Setup.bat` | One-time setup: runs the bootstrap below, then prints and copies the Steam Launch Options line for this install. |
 | `PZTTS/bridge/` | `PZDECtalkBridge.exe` source and build script. |
+| `PZTTS/Bootstrap-DECboid.ps1` | Downloads the prebuilt bridge and generates sound slots if either is missing. Called by `Setup.bat` and by both launchers. |
 | `PZTTS/tests/` | Standalone DECtalk smoke test. |
 | `PZTTS/DECboid-LaunchWrapper.bat` | Steam Launch Options wrapper -- starts the bridge around Steam's own launch, no separate script to run. |
 | `PZTTS/Launch-DECboid.ps1` | Standalone alternative: starts bridge, launches the game itself, stops bridge on exit. |
@@ -77,21 +79,40 @@ mod's own `common/` folder rather than leaking into the Zomboid user root.
 
 ## Setup
 
-### 1. Get the bridge
+### 1. Install the mod
 
-Steam Workshop doesn't allow `.exe`/`.dll` uploads, so if you installed
-DECboid through Workshop, `PZTTS/bridge/build/` is empty -- this step is not
-optional for you. A local git clone has the same gap, since the built bridge
-is gitignored.
+Subscribe on the
+[Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3788851917),
+or clone/copy this repo into `%USERPROFILE%\Zomboid\mods\DECboid`. Enable
+**DECboid** in the in-game mod list.
 
-**Easiest: download the prebuilt bridge.** Grab `DECboid-Bridge.zip` from the
+### 2. Run Setup.bat
+
+Run [Setup.bat](Setup.bat) in this folder. It downloads the prebuilt DECtalk
+bridge and generates the sound slot WAVs the mod needs to load (via
+[Bootstrap-DECboid.ps1](PZTTS/Bootstrap-DECboid.ps1) -- skips both if they're
+already in place, so re-running it is harmless), then builds the Steam
+Launch Options line for wherever this install actually lives, copies it to
+your clipboard, and prints it. Paste that into: right-click **Project
+Zomboid** in your Steam Library -> **Properties** -> **Launch Options**.
+
+That's it -- every future launch through Steam starts the bridge
+automatically. Re-run `Setup.bat` any time you just want that line back on
+your clipboard (e.g. after moving the mod folder), or if you skipped it and
+chat is staying silent.
+
+If your network blocks the GitHub API, `Setup.bat` says so and launches the
+game without TTS support (chat still works, just silently). You can then do
+either step by hand: grab `DECboid-Bridge.zip` yourself from the
 [latest release](https://github.com/DevelopmentStatus/DECboid/releases/latest)
-and extract it into `PZTTS/bridge/build/`, so `PZDECtalkBridge.exe`,
-`DECtalk.dll`, and `dtalk_us.dic` all sit next to each other there.
+and extract it into `PZTTS/bridge/build/`, or build the bridge from source
+(below).
 
-**Alternative: build it yourself.** The DECtalk engine source is **not
-vendored here** (~409 MB with its own git history). Clone it into
-`PZTTS/dectalk/`:
+<details>
+<summary>Building the bridge yourself instead of downloading it</summary>
+
+The DECtalk engine source is **not vendored here** (~409 MB with its own git
+history). Clone it into `PZTTS/dectalk/`:
 
 ```bash
 git clone https://github.com/dectalk/dectalk PZTTS/dectalk
@@ -111,20 +132,10 @@ PZTTS/bridge/build.bat
 directory. `TextToSpeechStartup` fails without the dictionary next to the exe,
 not merely on `PATH`.
 
-### 2. Generate the sound slots
+</details>
 
-The slot WAVs are build output, not source -- the bridge overwrites them in
-place as you play, so they're gitignored. A fresh clone has none, and the mod
-will not load until you create them:
-
-```bash
-powershell -ExecutionPolicy Bypass -File tools\Generate-Slots.ps1
-```
-
-That writes 512 silent placeholders plus the nine per-voice fallback files, and
-regenerates [DECboid_sounds.txt](42/media/scripts/DECboid_sounds.txt) to match.
-Existing slots are left alone unless you pass `-Force`, so re-running it is
-safe mid-session.
+<details>
+<summary>Changing the sound slot pool size</summary>
 
 Pool size and the voice list live in
 [DECboid_Config.lua](42/media/lua/shared/DECboid_Config.lua) -- the mod reads
@@ -140,13 +151,9 @@ That writes the new value back to the config before generating, so the config
 never describes a pool different from what's on disk. Shrinking the pool leaves
 the now-undeclared WAVs behind; they're inert, and `-Force` doesn't remove them.
 
-### 3. Install the mod
+</details>
 
-This repo is meant to live at `%USERPROFILE%\Zomboid\mods\DECboid` -- the bridge
-hardcodes that path when resolving the IPC folders. Enable **DECboid** in the
-in-game mod list.
-
-### 4. Play
+### Why a launch step at all
 
 PZ's Lua sandbox can't start `PZDECtalkBridge.exe` itself (no `io`/process API
 reaches it, and there's no supported way for a mod to get its own code into
@@ -156,23 +163,15 @@ native call, so a crash in it can't take the game down with it -- that's also
 why this stays a separate process instead of, say, a JNI wrapper baked
 straight into the game's JVM.
 
-**Recommended: Steam Launch Options wrapper (one-time setup).** Right-click
-**Project Zomboid** in your Steam Library -> **Properties** -> **Launch
-Options**, and paste:
-
-```
-"<path to this mod>\PZTTS\DECboid-LaunchWrapper.bat" %command%
-```
-
-Steam substitutes `%command%` with its own real launch invocation, so the
-wrapper starts the bridge, lets Steam launch the game normally and wait for
-it, then stops the bridge it started. Steam still owns the actual game
-process -- overlay, achievements, and any of Steam's own launch options keep
-working. Set this once; every future launch through Steam (including the
-Workshop version once published) picks it up automatically.
+`Setup.bat` wires up the Steam Launch Options path above by starting
+`PZTTS/DECboid-LaunchWrapper.bat`, which lets Steam substitute `%command%`
+with its own real launch invocation -- so it starts the bridge, lets Steam
+launch the game normally and wait for it, then stops the bridge it started.
+Steam still owns the actual game process -- overlay, achievements, and any of
+Steam's own launch options keep working.
 
 **Alternative: standalone launcher**, if you'd rather not touch Steam's
-settings:
+settings at all:
 
 ```bash
 PZTTS/Launch-DECboid.bat
