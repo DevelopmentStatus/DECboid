@@ -39,7 +39,11 @@ if (Test-Path $BridgeExe) {
 
 # Run the real game invocation Steam substituted in place of %command%,
 # and wait for it the same way Steam would.
-Start-Process -FilePath $GameExe -ArgumentList $GameArgs -Wait
+if ($GameArgs.Count -gt 0) {
+    Start-Process -FilePath $GameExe -ArgumentList $GameArgs -Wait
+} else {
+    Start-Process -FilePath $GameExe -Wait
+}
 
 if ($startedBridge) {
     Stop-Process -Name "PZDECtalkBridge" -Force -ErrorAction SilentlyContinue
