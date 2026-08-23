@@ -1,0 +1,8 @@
+name=DECboid
+id=DECboid
+description=Client-side DECtalk text-to-speech for chat messages.
+poster=poster.png
+icon=poster.png
+modversion=0.1.0
+versionMin=42.0
+author=Llama
