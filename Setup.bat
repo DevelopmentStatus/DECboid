@@ -4,13 +4,17 @@ REM Workshop subscribe or manual clone), before touching Steam settings.
 REM
 REM   1. Downloads the prebuilt DECtalk bridge and generates the sound
 REM      slot WAVs, if either is missing (delegates to
-REM      PZTTS\Bootstrap-DECboid.ps1 -- safe to re-run, skips what's done).
+REM      PZTTS\Bootstrap-DECboid.ps1 -- safe to re-run every time, it
+REM      checks the actual WAV files on disk itself and skips what's done).
 REM   2. Builds the Steam Launch Options line for this install, copies it
 REM      to the clipboard, and prints it so you can paste it into
 REM      Project Zomboid's Properties -> Launch Options.
 REM
 REM Re-running this later (e.g. after moving the mod folder) just refreshes
-REM the clipboard with the right line for wherever it lives now.
+REM the clipboard with the right line for wherever it lives now. Bootstrap
+REM does the real up-to-date check (DECboid_sounds.txt is checked into git
+REM and always exists, so testing for it here would never catch a folder
+REM that's missing its generated WAVs) so this script doesn't try to guess.
 
 setlocal enabledelayedexpansion
 
@@ -18,14 +22,8 @@ set "MOD_ROOT=%~dp0"
 if "%MOD_ROOT:~-1%"=="\" set "MOD_ROOT=%MOD_ROOT:~0,-1%"
 
 set "BRIDGE_EXE=%MOD_ROOT%\PZTTS\bridge\build\PZDECtalkBridge.exe"
-set "SLOTS_SCRIPT=%MOD_ROOT%\42\media\scripts\DECboid_sounds.txt"
 
-if exist "%BRIDGE_EXE%" if exist "%SLOTS_SCRIPT%" (
-    echo [DECboid] Already set up -- bridge and sound slots are both in place.
-    goto :show_launch_options
-)
-
-echo [DECboid] Running first-time setup...
+echo [DECboid] Checking setup...
 powershell -ExecutionPolicy Bypass -File "%MOD_ROOT%\PZTTS\Bootstrap-DECboid.ps1"
 
 if not exist "%BRIDGE_EXE%" (
@@ -36,7 +34,6 @@ if not exist "%BRIDGE_EXE%" (
     echo [DECboid] and extract it into PZTTS\bridge\build\
 )
 
-:show_launch_options
 set LAUNCH_LINE="%MOD_ROOT%\PZTTS\DECboid-LaunchWrapper.bat" %%command%%
 
 echo.
