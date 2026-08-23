@@ -40,9 +40,9 @@ if (Test-Path $BridgeExe) {
 # Run the real game invocation Steam substituted in place of %command%,
 # and wait for it the same way Steam would.
 if ($GameArgs.Count -gt 0) {
-    Start-Process -FilePath $GameExe -ArgumentList $GameArgs -Wait
+    Start-Process -FilePath $GameExe -WorkingDirectory (Split-Path $GameExe) -ArgumentList $GameArgs -Wait
 } else {
-    Start-Process -FilePath $GameExe -Wait
+    Start-Process -FilePath $GameExe -WorkingDirectory (Split-Path $GameExe) -Wait
 }
 
 if ($startedBridge) {
