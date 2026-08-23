@@ -179,8 +179,28 @@ static int findWorkshopModRoot(const char *steamPath, char *modRoot, size_t modR
  * drive/library the user put Steam on, not under the Zomboid user folder at
  * all. Falls back to the local path even when neither is found so directory
  * creation below still has somewhere to point, rather than crashing. */
-static void buildPaths(void)
+static void buildPaths(const char *forcedModRoot)
 {
+    if (forcedModRoot && forcedModRoot[0]) {
+        /* Passed explicitly by the launch wrapper, which lives right next to
+         * the actual mod copy the game is loading -- always correct, and
+         * skips the auto-detection below entirely. This matters when a
+         * local dev clone AND a Steam Workshop subscription both exist on
+         * the same machine: auto-detection prefers the local clone, but the
+         * game may actually be running the Workshop copy, causing the
+         * bridge to watch the wrong requests/ folder and silently time out
+         * on every request (see project-pz-positional-audio memory /
+         * DECboid_ChatHook.lua BRIDGE_TIMEOUT_MS comment). */
+        snprintf(g_modRoot, MAX_PATH, "%s", forcedModRoot);
+        printf("[bridge] using mod folder passed by launch wrapper: %s\n", g_modRoot);
+        snprintf(g_baseDir, MAX_PATH, "%s%s", g_modRoot, BASE_DIR_SUFFIX);
+        snprintf(g_requestsDir, MAX_PATH, "%s\\requests", g_baseDir);
+        snprintf(g_responsesDir, MAX_PATH, "%s\\responses", g_baseDir);
+        snprintf(g_audioDir, MAX_PATH, "%s\\audio", g_baseDir);
+        snprintf(g_voiceSlotDir, MAX_PATH, "%s%s", g_modRoot, VOICE_SLOT_DIR_SUFFIX);
+        return;
+    }
+
     char userProfile[MAX_PATH];
     DWORD n = GetEnvironmentVariableA("USERPROFILE", userProfile, MAX_PATH);
     if (n == 0 || n >= MAX_PATH) {
@@ -637,9 +657,9 @@ static void processRequestFile(const char *filename)
     DeleteFileA(reqPath);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    buildPaths();
+    buildPaths(argc > 1 ? argv[1] : NULL);
     ensureDir(g_baseDir);
     ensureDir(g_requestsDir);
     ensureDir(g_responsesDir);

@@ -16,6 +16,7 @@ $ErrorActionPreference = "Stop"
 
 $BridgeDir = Join-Path $PSScriptRoot "bridge\build"
 $BridgeExe = Join-Path $BridgeDir "PZDECtalkBridge.exe"
+$ModRoot = Split-Path $PSScriptRoot -Parent
 
 if ($args.Count -eq 0) {
     throw "No game command received. Launch Options should end with %command%."
@@ -28,13 +29,16 @@ if ($args.Count -gt 1) { $GameArgs = $args[1..($args.Count - 1)] }
 $startedBridge = $false
 
 if (Test-Path $BridgeExe) {
+    # Always restart rather than reuse whatever's already running -- a stale
+    # instance may be watching a different DECboid install (e.g. a local dev
+    # clone) than the one this launch is actually using, which silently
+    # drops every request (see bridge.c buildPaths()).
     $existing = Get-Process -Name "PZDECtalkBridge" -ErrorAction SilentlyContinue
     if ($existing) {
-        $startedBridge = $false
-    } else {
-        Start-Process -FilePath $BridgeExe -WorkingDirectory $BridgeDir
-        $startedBridge = $true
+        Stop-Process -Name "PZDECtalkBridge" -Force -ErrorAction SilentlyContinue
     }
+    Start-Process -FilePath $BridgeExe -WorkingDirectory $BridgeDir -ArgumentList $ModRoot
+    $startedBridge = $true
 }
 
 # Run the real game invocation Steam substituted in place of %command%,

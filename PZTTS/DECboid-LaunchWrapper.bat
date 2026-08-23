@@ -16,6 +16,7 @@ setlocal enabledelayedexpansion
 
 set "BRIDGE_DIR=%~dp0bridge\build"
 set "BRIDGE_EXE=%BRIDGE_DIR%\PZDECtalkBridge.exe"
+for %%I in ("%~dp0..") do set "MOD_ROOT=%%~fI"
 
 REM First run (or a fresh Workshop install, which ships no .exe/.dll at all):
 REM fetch the prebuilt bridge and generate the sound slots automatically.
@@ -29,15 +30,18 @@ if not exist "%BRIDGE_EXE%" (
     goto :eof
 )
 
-set "STARTED_BRIDGE=0"
+REM Always restart the bridge rather than reusing whatever is already
+REM running -- a stale instance may be watching a different DECboid install
+REM (e.g. a local dev clone) than the one this launch is actually using,
+REM which silently drops every request (see bridge.c buildPaths()).
 tasklist /FI "IMAGENAME eq PZDECtalkBridge.exe" 2>NUL | find /I "PZDECtalkBridge.exe" >NUL
 if "%ERRORLEVEL%"=="0" (
-    echo [DECboid] Bridge already running, reusing it.
-) else (
-    echo [DECboid] Starting DECtalk bridge...
-    start /B "" /D "%BRIDGE_DIR%" "%BRIDGE_EXE%"
-    set "STARTED_BRIDGE=1"
+    echo [DECboid] Stopping existing bridge instance...
+    taskkill /IM PZDECtalkBridge.exe /F >NUL 2>&1
 )
+echo [DECboid] Starting DECtalk bridge...
+start /B "" /D "%BRIDGE_DIR%" "%BRIDGE_EXE%" "%MOD_ROOT%"
+set "STARTED_BRIDGE=1"
 
 REM Run the real game invocation Steam substituted in place of %command%.
 %*
