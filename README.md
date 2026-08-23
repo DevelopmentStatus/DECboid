@@ -68,7 +68,7 @@ mod's own `common/` folder rather than leaking into the Zomboid user root.
 | `tools/Generate-Slots.ps1` | Regenerates those WAVs and the sound script. |
 | `tools/MoonTunes/songs.txt` | Editable song source -- the thing you add songs to. |
 | `tools/MoonTunes/Generate-Songs.ps1` | Compiles `songs.txt` into `DECboid_Songs.lua`. |
-| `Setup.bat` | One-time setup: runs the bootstrap below, then prints and copies the Steam Launch Options line for this install. |
+| `Setup.bat` / `Setup.ps1` | One-time setup: runs the bootstrap below, then prints and copies the Steam Launch Options line for this install. `.ps1` is the one that actually ships on Workshop -- see Setup below. |
 | `PZTTS/bridge/` | `PZDECtalkBridge.exe` source and build script. |
 | `PZTTS/Bootstrap-DECboid.ps1` | Downloads the prebuilt bridge and generates sound slots if either is missing. Called by `Setup.bat` and by both launchers. |
 | `PZTTS/tests/` | Standalone DECtalk smoke test. |
@@ -86,10 +86,11 @@ Subscribe on the
 or clone/copy this repo into `%USERPROFILE%\Zomboid\mods\DECboid`. Enable
 **DECboid** in the in-game mod list.
 
-### 2. Run Setup.bat
+### 2. Run Setup
 
-Run [Setup.bat](Setup.bat) in this folder. It downloads the prebuilt DECtalk
-bridge and generates the sound slot WAVs the mod needs to load (via
+Run [Setup.bat](Setup.bat) in this folder -- or [Setup.ps1](Setup.ps1) if
+you installed via Workshop (below). It downloads the prebuilt DECtalk bridge
+and generates the sound slot WAVs the mod needs to load (via
 [Bootstrap-DECboid.ps1](PZTTS/Bootstrap-DECboid.ps1) -- skips both if they're
 already in place, so re-running it is harmless), then builds the Steam
 Launch Options line for wherever this install actually lives, copies it to
@@ -97,13 +98,22 @@ your clipboard, and prints it. Paste that into: right-click **Project
 Zomboid** in your Steam Library -> **Properties** -> **Launch Options**.
 
 That's it -- every future launch through Steam starts the bridge
-automatically. Re-run `Setup.bat` any time you just want that line back on
-your clipboard (e.g. after moving the mod folder), or if you skipped it and
-chat is staying silent.
+automatically. Re-run Setup any time you just want that line back on your
+clipboard (e.g. after moving the mod folder), or if you skipped it and chat
+is staying silent.
 
-If your network blocks the GitHub API, `Setup.bat` says so and launches the
-game without TTS support (chat still works, just silently). You can then do
-either step by hand: grab `DECboid-Bridge.zip` yourself from the
+**Why two setup scripts, and why isn't this all one click from Workshop:**
+Steam Workshop rejects uploads containing `.exe`, `.dll`, `.bat`, or `.zip`
+files outright -- that's the whole reason the bridge, `Setup.bat`, and the
+`.bat` launch wrapper live on GitHub instead of shipping with the Workshop
+item. A Workshop install only ever contains `.lua`/`.txt`/`.wav`/`.ps1`
+files, so it ships `Setup.ps1` and `DECboid-LaunchWrapper.ps1` instead --
+same jobs, just not batch files. Either way, the bridge binary itself always
+comes from the GitHub release; nothing can put an `.exe` in your Workshop
+folder for you.
+
+If your network blocks the GitHub API, Setup says so and you can do either
+step by hand: grab `DECboid-Bridge.zip` yourself from the
 [latest release](https://github.com/DevelopmentStatus/DECboid/releases/latest)
 and extract it into `PZTTS/bridge/build/`, or build the bridge from source
 (below).
